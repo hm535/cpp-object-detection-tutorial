@@ -3,6 +3,8 @@
 #include <format>
 #include <cstdlib>
 #include <unordered_map>
+#include <unordered_set>
+#include <filesystem>
 
 #include <opencv2/opencv.hpp>
 #include <opencv2/cudaimgproc.hpp>
@@ -10,14 +12,15 @@
 #include <opencv2/cudawarping.hpp>
 
 #include "utils.hpp"
-#include "opencv_detection.hpp"
+#include "object_detection.hpp"
 
 using namespace std;
 
 int main(int argc, char* argv[])
 {
-    const cv::String build_info = cv::getBuildInformation();
-    cout << build_info << endl;
+    // const cv::String build_info = cv::getBuildInformation();
+    // cout << build_info << endl;
+
     // check if CUDA devices are found
     int cuda_device_count = cv::cuda::getCudaEnabledDeviceCount();
     cout << format("Number of CUDA devices found: {}\n", cuda_device_count);
@@ -25,7 +28,7 @@ int main(int argc, char* argv[])
 
     // get home dir
     filesystem::path HOME_DIR(getenv("HOME"));
-    
+
     // read config file
     unordered_map<string, string> config;
     readConfigFile(argv[1], config);
@@ -49,26 +52,27 @@ int main(int argc, char* argv[])
     if (!cap.isOpened()) {
         cerr << format("Error: Could not open video file {}\n", config["video"]);
     }
+
     const int FPS = cap.get(cv::CAP_PROP_FPS);
     const int FRAME_WIDTH = cap.get(cv::CAP_PROP_FRAME_WIDTH);
     const int FRAME_HEIGHT = cap.get(cv::CAP_PROP_FRAME_HEIGHT);
-    // const float WAITKEY_DURATION = 1000./FPS;
+    const float WAITKEY_DURATION = 1000./FPS;
 
     cout << format("FPS of Video: {}\n", FPS);
     cout << format("Frame Width: {}\n", FRAME_WIDTH);
     cout << format("Frame Height: {}\n", FRAME_HEIGHT);
 
     cv::Size original_size(FRAME_WIDTH, FRAME_HEIGHT);
-    vector<int> interested_class = {0, 1, 2, 3, 5, 8};
+    unordered_set<int> interested_classes = {0, 1, 2, 3, 5, 8};
 
     cv::namedWindow("Object Detection", cv::WINDOW_AUTOSIZE);
 
-    int count = 0;
     while(true) {
-
-        // read next frame until end of video
+        // read next frame 
         cv::Mat raw_frame;
         cap >> raw_frame;
+
+        // break at end of video
         if (raw_frame.empty()) break;
 
         // letterbox, resize, and normalize
@@ -76,17 +80,18 @@ int main(int argc, char* argv[])
         letterboxResize(raw_frame, blob_frame);
 
         cv::Mat predictions;
-        runYoloDetection(blob_frame, model, predictions);
+        runYoloObjectDetection(blob_frame, model, predictions);
 
-        // vector<Detection> detections;
-        // processPredictions(predictions, class_names, original_size, 
-        //                     interested_class, detections);
+        vector<Detection> detections;
+        postProcessPredictions(predictions, class_names, original_size, 
+                            interested_classes, detections);
 
-        // for (Detection det : detections) {
-        //     cv::rectangle(raw_frame, det.box, cv::Scalar(0,0,255), 2);
-        // }
+        for (Detection d : detections) {
+            cv::rectangle(raw_frame, d.box, cv::Scalar(0,0,255), 2);
+        }
+
         cv::imshow("Object Detection", raw_frame);
-        cv::waitKey(10);
+        cv::waitKey(WAITKEY_DURATION);
     }
 
     cap.release();

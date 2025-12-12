@@ -1,16 +1,16 @@
 #include "utils.hpp"
 
-
 int readConfigFile(const string& filepath,
-                   unordered_map<string, string>& config_map)
+                    unordered_map<string, string>& config_map)
 {
     ifstream file(filepath);
 
-    // check if file opened successfully
+    // check if file is opened successfully
     if (!file.is_open()) {
-        cerr << format("Error: Could not open config file: {}\n", filepath);
+        cerr << format("Error: could not open config file: {}\n", filepath);
         return -1;
     }
+
     string line;
     while(getline(file, line)) {
         // skip empty lines and comments
@@ -30,9 +30,11 @@ int readConfigFile(const string& filepath,
 
         config_map[key] = value;
     }
+
     file.close();
     return 0;
 }
+
 
 int loadOnnxModel(const string model_path,
                 bool is_cuda,
@@ -41,15 +43,18 @@ int loadOnnxModel(const string model_path,
     model = cv::dnn::readNetFromONNX(model_path);
 
     if (is_cuda) {
+        cout << "Using CUDA Backend\n";
         model.setPreferableBackend(cv::dnn::DNN_BACKEND_CUDA);
         model.setPreferableTarget(cv::dnn::DNN_TARGET_CUDA);
     }
     else {
+        cout << "Using CPU Backend\n";
         model.setPreferableBackend(cv::dnn::DNN_BACKEND_OPENCV);
         model.setPreferableTarget(cv::dnn::DNN_TARGET_CPU);
     }
     return 0;
 }
+
 
 int loadClassList(const string filepath,
                 vector<string>& class_list)

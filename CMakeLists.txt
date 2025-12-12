@@ -12,13 +12,13 @@ include_directories(${OPENCV_INCLUDE_DIRS})
 link_directories(${OPENCV_LIBRARY_DIRS})
 
 set(HEADERS
-    include/opencv_detection.hpp
+    include/object_detection.hpp
     include/utils.hpp
 )
 
 SET(SOURCES
     src/main.cpp
-    src/opencv_detection.cpp
+    src/object_detection.cpp
     src/utils.cpp
 )
 
